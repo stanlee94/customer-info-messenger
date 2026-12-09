@@ -5861,6 +5861,24 @@ html.cim-compact-meta [style*="--cim-hug-edge"] {
   background: #dc2626;
 }
 
+/* "🛒 Cart reminder" (same tag machinery, flag "cart"): the worker sent this
+   customer an unpaid-cart reminder and no staff has replied since (worker
+   /cart-reminders). Green pill (#15803d, white 12px semibold = 5.0:1) and a
+   light green tint over the whole row — after the pending rule, so a red
+   (unread / waiting) row with a reminder shows green. */
+[data-pagelet="GenericThreadListView"] [data-cim-slip-chip][data-cim-slip-flag="cart"]::before,
+[data-pagelet="GenericThreadListView"] [role="presentation"][data-cim-slip-pos="abs"][data-cim-slip-flag="cart"]::before {
+  background: #15803d;
+}
+[data-pagelet="GenericThreadListView"] [role="presentation"][data-cim-slip-flag="cart"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(34, 197, 94, 0.16);
+  pointer-events: none;
+  z-index: 1;
+}
+
 /* ── Bank transactions card (#cim-bank-card, ensureBankCard) ──────────────
    A second card right under the panel: PBB | OCBC toggle (each with its
    statement's last update), a search box, matching rows (exact amount

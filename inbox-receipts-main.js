@@ -130,7 +130,8 @@
   }
 
   // ── "Slip" tag on conversation-list rows ──
-  // html[data-cim-slips] (inbox-receipts.js) = {"<last message ms>": [label, flagged]}.
+  // html[data-cim-slips] (inbox-receipts.js) = {"<last message ms>": [label, flagged]};
+  // flagged 'cart' = a 🛒 unpaid-cart reminder (green pill + green row, styles.css).
   // A row's own component carries `thread` (BizInboxThreadListRowV2) whose
   // timestamp is the chat's last message time; a match → data-cim-slip (label,
   // drawn by styles.css) + data-cim-slip-flag. The virtual list reuses rows, so
@@ -216,7 +217,7 @@
         chipCache.set(row, c);
       }
       const label = String(hit[0]);
-      const flag = hit[1] ? '1' : '0';
+      const flag = hit[1] === 'cart' ? 'cart' : hit[1] ? '1' : '0';   // cart = 🛒 reminder (green)
       setAttr(row, 'data-cim-slip', label);
       setAttr(row, 'data-cim-slip-flag', flag);
       if (c.anchor) {

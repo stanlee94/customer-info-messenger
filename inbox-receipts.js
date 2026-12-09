@@ -456,40 +456,58 @@
   // inbox-receipts-main.js (page world, reads Meta's row data) tags the rows.
   // A staff reply changes the row's timestamp, so its tag goes at once; the
   // worker drops the customer on the next poll. Failure keeps the last map.
+  // 🛒 Cart reminder (worker GET /cart-reminders, same poll): customers the
+  // worker sent an unpaid-cart reminder in the last 7 days with no staff reply
+  // and no slip since → {last_ts, kind: 'r1'|'final'}. Same map, flag 'cart'
+  // (styles.css: green pill + green row). A chat in both lists shows the slip.
+  // Each list keeps its last good answer when its request fails.
   let slipTimer = 0;
   let slipBusy = false;
+  let slipItems = [];
+  let cartItems = [];
   const slipMoney = (n) => Number(n).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   function slipLabel(it) {
     const sym = it.currency === 'SGD' ? 'S$' : it.currency === 'MYR' ? 'RM' : '';
     if (it.n > 1) return `🧾 ${it.n} slips`;
     return !it.flagged && sym && it.amount != null ? `🧾 Slip ${sym}${slipMoney(it.amount)}` : '🧾 Slip';
   }
-  function writeSlips(items) {
+  const cartLabel = (it) => (it.kind === 'final' ? '🛒 Final' : '🛒 Reminder 1');
+  function writeSlips(on) {
     const h = document.documentElement;
-    if (!items) { h.removeAttribute('data-cim-slips'); return; }
+    if (!on) { h.removeAttribute('data-cim-slips'); return; }
     const map = {};
-    for (const it of items) if (it && it.last_ts) map[String(it.last_ts)] = [slipLabel(it), it.flagged ? 1 : 0];
+    for (const it of cartItems) if (it && it.last_ts) map[String(it.last_ts)] = [cartLabel(it), 'cart'];
+    for (const it of slipItems) if (it && it.last_ts) map[String(it.last_ts)] = [slipLabel(it), it.flagged ? 1 : 0];
     const v = JSON.stringify(map);
     if (h.getAttribute('data-cim-slips') !== v) h.setAttribute('data-cim-slips', v);
   }
+  function askTagList(type) {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage({ type }, (res) => {
+          void chrome.runtime.lastError;
+          resolve(res && res.ok && Array.isArray(res.items) ? res.items : null);
+        });
+      } catch (e) {
+        resolve(null);   // extension reloaded while the tab stayed open
+      }
+    });
+  }
   function pollSlips() {
     clearTimeout(slipTimer);
-    if (!enabled) { writeSlips(null); return; }
+    if (!enabled) { slipItems = []; cartItems = []; writeSlips(false); return; }
     slipTimer = setTimeout(pollSlips, cfg.slipPollMs);
     if (document.hidden || slipBusy) return;
     slipBusy = true;
     const backstop = setTimeout(() => { slipBusy = false; }, cfg.replyTimeoutMs);
-    try {
-      chrome.runtime.sendMessage({ type: 'GET_PENDING_SLIPS' }, (res) => {
-        void chrome.runtime.lastError;
-        clearTimeout(backstop);
-        slipBusy = false;
-        if (enabled && res && res.ok && Array.isArray(res.items)) writeSlips(res.items);
-      });
-    } catch (e) {
+    Promise.all([askTagList('GET_PENDING_SLIPS'), askTagList('GET_CART_REMINDERS')]).then(([slips, carts]) => {
       clearTimeout(backstop);
-      slipBusy = false;   // extension reloaded while the tab stayed open
-    }
+      slipBusy = false;
+      if (!enabled) return;
+      if (slips) slipItems = slips;
+      if (carts) cartItems = carts;
+      if (slips || carts) writeSlips(true);
+    });
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pollSlips(); });
 

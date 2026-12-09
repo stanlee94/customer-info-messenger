@@ -594,16 +594,21 @@ async function fetchReceipts(psid) {
   }
 }
 
-// Customers with a payment slip and no staff reply since (worker GET
-// /pending-slips) — for the "Slip" tag in the conversation list. Items carry the
-// chat's last-message time (the row's own timestamp), never a PSID.
-async function fetchPendingSlips() {
+// Lists for the conversation-list tags (inbox-receipts.js polls both every
+// 30 s): GET /pending-slips — customers with a payment slip and no staff reply
+// since (🧾 Slip); GET /cart-reminders — customers the worker sent an
+// unpaid-cart reminder with no staff reply / slip since (🛒, green). Items
+// carry the chat's last-message time (the row's own timestamp), never a PSID.
+const fetchPendingSlips = () => fetchTagList('/pending-slips');
+const fetchCartReminders = () => fetchTagList('/cart-reminders');
+
+async function fetchTagList(path) {
   const { analysisApiToken } = await chrome.storage.local.get('analysisApiToken');
   if (!analysisApiToken) return { ok: false, error: 'off' };
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), RECEIPTS_TIMEOUT_MS);
   try {
-    const res = await fetch(`${RECEIPTS_API_BASE}/pending-slips`, {
+    const res = await fetch(`${RECEIPTS_API_BASE}${path}`, {
       headers: { Authorization: `Bearer ${analysisApiToken}` },
       signal: ctl.signal,
     });
@@ -1577,6 +1582,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message?.type === 'GET_PENDING_SLIPS') {
     fetchPendingSlips().then(sendResponse, () => sendResponse({ ok: false, error: 'internal' }));
+    return true;
+  }
+  if (message?.type === 'GET_CART_REMINDERS') {
+    fetchCartReminders().then(sendResponse, () => sendResponse({ ok: false, error: 'internal' }));
     return true;
   }
 
