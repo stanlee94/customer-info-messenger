@@ -5863,12 +5863,15 @@ html.cim-compact-meta [style*="--cim-hug-edge"] {
 
 /* "🛒 Cart reminder" (same tag machinery, flag "cart"): the worker sent this
    customer an unpaid-cart reminder and no staff has replied since (worker
-   /cart-reminders). Green pill (#15803d, white 12px semibold = 5.0:1) and a
-   light green tint over the whole row — after the pending rule, so a red
+   /cart-reminders). Pale green pill (host's pick "C", 2026-12-09: #bbf7d0
+   with a thin #4ade80 edge, #14532d 12px semibold text = 7.9:1 — the dark
+   pill hid the 🛒) and a light green tint over the whole row — after the pending rule, so a red
    (unread / waiting) row with a reminder shows green. */
 [data-pagelet="GenericThreadListView"] [data-cim-slip-chip][data-cim-slip-flag="cart"]::before,
 [data-pagelet="GenericThreadListView"] [role="presentation"][data-cim-slip-pos="abs"][data-cim-slip-flag="cart"]::before {
-  background: #15803d;
+  background: #bbf7d0;
+  color: #14532d;
+  box-shadow: inset 0 0 0 1px #4ade80;
 }
 [data-pagelet="GenericThreadListView"] [role="presentation"][data-cim-slip-flag="cart"]::after {
   content: "";

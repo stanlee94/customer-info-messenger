@@ -13,7 +13,7 @@ const EXT = __dirname;
 const OUT = process.env.OUT_DIR || path.join(require('os').tmpdir(), 'cart-ui-shots');
 require('fs').mkdirSync(OUT, { recursive: true });
 const T1 = 1796700000111, T2 = 1796690000222, T3 = 1796680000333, T4 = 1796670000444;
-const GREEN = 'rgb(21, 128, 61)';
+const GREEN = 'rgb(187, 247, 208)';   // option C (host, 2026-12-09): pale green pill, dark green text, thin green edge
 
 const stub = `
 (() => {
@@ -92,11 +92,12 @@ const check = (name, cond, extra) => results.push(`${cond ? 'PASS' : 'FAIL'}  ${
     const host = r.querySelector('[data-cim-slip-chip]') || r;
     const pill = getComputedStyle(host, '::before');
     const tint = getComputedStyle(r, '::after');
-    return { label: r.getAttribute('data-cim-slip'), flag: r.getAttribute('data-cim-slip-flag'), content: pill.content, bg: pill.backgroundColor, tint: tint.content === 'none' ? null : tint.backgroundColor };
+    return { label: r.getAttribute('data-cim-slip'), flag: r.getAttribute('data-cim-slip-flag'), content: pill.content, bg: pill.backgroundColor, fg: pill.color, edge: pill.boxShadow, tint: tint.content === 'none' ? null : tint.backgroundColor };
   }));
   await page.waitForTimeout(700);
   let t = await tags();
   check('reminder 1: green "🛒 Reminder 1" pill first in the chip line', t[0].label === '🛒 Reminder 1' && t[0].flag === 'cart' && t[0].content === '"🛒 Reminder 1"' && t[0].bg === GREEN, JSON.stringify(t[0]));
+  check('cart pill: dark green text #14532d and a thin #4ade80 edge', t[0].fg === 'rgb(20, 83, 45)' && /rgb\(74, 222, 128\) 0px 0px 0px 1px inset/.test(t[0].edge || ''), JSON.stringify(t[0]));
   check('reminder 1: whole row tinted green', /^rgba\(34, 197, 94, 0\.1/.test(t[0].tint || ''), JSON.stringify(t[0]));
   check('final (row time as a string, no labels): green "🛒 Final" pill + green row', t[1].label === '🛒 Final' && t[1].content === '"🛒 Final"' && t[1].bg === GREEN && /^rgba\(34, 197, 94/.test(t[1].tint || ''), JSON.stringify(t[1]));
   check('slip and cart reminder on one chat → the slip pill, no green', t[2].label === '🧾 Slip RM50.00' && t[2].flag === '0' && !t[2].tint, JSON.stringify(t[2]));
