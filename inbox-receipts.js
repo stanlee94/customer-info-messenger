@@ -476,7 +476,7 @@
     const h = document.documentElement;
     if (!on) { h.removeAttribute('data-cim-slips'); return; }
     const map = {};
-    for (const it of cartItems) if (it && it.last_ts) map[String(it.last_ts)] = [cartLabel(it), 'cart'];
+    for (const it of cartItems) if (it && it.last_ts) map[String(it.last_ts)] = [cartLabel(it), 'cart', it.kind === 'final' ? 'final' : 'r1', it.lang || null];
     for (const it of slipItems) if (it && it.last_ts) map[String(it.last_ts)] = [slipLabel(it), it.flagged ? 1 : 0];
     const v = JSON.stringify(map);
     if (h.getAttribute('data-cim-slips') !== v) h.setAttribute('data-cim-slips', v);

@@ -185,7 +185,10 @@
       try { slipMap = src ? JSON.parse(src) || {} : {}; } catch (e) { slipMap = {}; }
     }
     const list = document.querySelector('[data-pagelet="GenericThreadListView"]');
-    if (!list) return;
+    if (!list) { setChase(null); return; }
+    let openUid = '';
+    try { openUid = new URLSearchParams(location.search).get('selected_item_id') || ''; } catch (e) { /* none */ }
+    let chase = null;
     const anchors = new Set();
     const now = Date.now();
     let lastRow = null;
@@ -200,7 +203,11 @@
       if (src && !inner) {
         for (let f = currentFiber(row), i = 0; f && i < ROW_DEPTH; f = f.return, i++) {
           const t = f.memoizedProps && f.memoizedProps.thread;
-          if (t && typeof t === 'object' && t.threadFBID) { lastRow = row; key = t.threadFBID + ':' + toMs(t.timestamp); hit = slipMap[String(toMs(t.timestamp))] || null; break; }
+          if (t && typeof t === 'object' && t.threadFBID) {
+            lastRow = row; key = t.threadFBID + ':' + toMs(t.timestamp); hit = slipMap[String(toMs(t.timestamp))] || null;
+            if (hit && hit[1] === 'cart' && openUid && String(t.threadFBID) === openUid) chase = { uid: openUid, kind: hit[2] === 'final' ? 'final' : 'r1', lang: hit[3] || null };
+            break;
+          }
         }
       }
       if (!hit) {
@@ -230,10 +237,19 @@
         if (row.style.getPropertyValue('--cim-slip-left') !== c.left + 'px') row.style.setProperty('--cim-slip-left', c.left + 'px');
       }
     }
+    setChase(chase);
     // A chip box that no longer belongs to a tagged chat loses the pill.
     for (const el of list.querySelectorAll('[data-cim-slip-chip]')) {
       if (!anchors.has(el)) { el.removeAttribute('data-cim-slip-chip'); el.removeAttribute('data-cim-slip-flag'); }
     }
+  }
+  // The OPEN chat has the green 🛒 tag → html[data-cim-chase] = {uid, kind, lang}
+  // for the chase pop-up (inbox-chase.js). Gone when it has none.
+  function setChase(c) {
+    const h = document.documentElement;
+    const v = c ? JSON.stringify(c) : null;
+    if (v === h.getAttribute('data-cim-chase')) return;
+    if (v) h.setAttribute('data-cim-chase', v); else h.removeAttribute('data-cim-chase');
   }
   window.__cimSlipDebug = () => ({ map: slipMap, tagged: document.querySelectorAll('[data-cim-slip]').length });
 

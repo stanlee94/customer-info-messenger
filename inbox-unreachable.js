@@ -166,7 +166,17 @@
     for (const it of items) rows.append(line(it));
     panel.replaceChildren(head, note, rows);
   }
+  // {"<uid>": [kind, lang]} for the chase pop-up (inbox-chase.js).
+  function writeUids() {
+    const h = document.documentElement;
+    const map = {};
+    for (const it of enabled ? items : []) if (/^\d{5,25}$/.test(String(it.uid || ''))) map[it.uid] = [it.kind === 'final' ? 'final' : 'r1', it.lang || null];
+    const v = Object.keys(map).length ? JSON.stringify(map) : null;
+    if (v === h.getAttribute('data-cim-unreach')) return;
+    if (v) h.setAttribute('data-cim-unreach', v); else h.removeAttribute('data-cim-unreach');
+  }
   function render() {
+    writeUids();
     if (!enabled || !items.length) {
       if (root) { root.remove(); root = btn = panel = null; }
       return;

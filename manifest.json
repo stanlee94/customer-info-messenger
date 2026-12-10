@@ -16,7 +16,8 @@
         "content.js",
         "inbox-voice.js",
         "inbox-receipts.js",
-        "inbox-unreachable.js"
+        "inbox-unreachable.js",
+        "inbox-chase.js"
       ],
       "css": [
         "styles.css"

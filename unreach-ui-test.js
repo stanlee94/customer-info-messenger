@@ -32,7 +32,7 @@ const stub = `
 const results = [];
 const check = (name, cond, extra) => results.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
 const ITEMS = [
-  { psid: '29263194900010670', kind: 'final', cart_date: '2026-11-30', tried_ts: TRIED, name: 'Angie Ng', uid: '100000981776893' },
+  { psid: '29263194900010670', kind: 'final', cart_date: '2026-11-30', tried_ts: TRIED, name: 'Angie Ng', uid: '100000981776893', lang: 'en' },
   { psid: '29379305885067722', kind: 'r1', cart_date: '2026-12-07', tried_ts: TRIED - 60000, name: 'Annie <b>Lee</b>', uid: '' },
   { psid: '33333333333333333', kind: 'final', cart_date: '2026-12-02', tried_ts: TRIED - 120000, name: '', uid: '' },
 ];
@@ -77,6 +77,7 @@ const state = (page) => page.evaluate(() => {
   await page.evaluate((it) => { window.__un.items = it; }, ITEMS);
   await page.waitForTimeout(500);
   s = await state(page);
+  check('Can\'t reach customers with a UID → html[data-cim-unreach] {uid: [kind, lang]} for the chase pop-up', (await page.evaluate(() => document.documentElement.getAttribute('data-cim-unreach'))) === JSON.stringify({ '100000981776893': ['final', 'en'] }), await page.evaluate(() => document.documentElement.getAttribute('data-cim-unreach')));
   check('3 customers → pill "🛒 Can\'t reach (3)"', s.shown && s.text === "🛒 Can't reach (3)", s.text);
   check('pill sits at the bottom-left of the conversation list', s.btnBox && Math.abs(s.btnBox.left - (s.list.left + 12)) <= 1 && s.btnBox.bottom <= s.list.bottom - 11 && s.btnBox.bottom >= s.list.bottom - 40, JSON.stringify([s.btnBox && s.btnBox.left, s.btnBox && s.btnBox.bottom, s.list.left, s.list.bottom]));
   check('panel closed until clicked', !s.open);
@@ -139,6 +140,7 @@ const state = (page) => page.evaluate(() => {
   await page.evaluate(() => chrome.storage.local.set({ analysisApiToken: '' }));
   await page.waitForTimeout(200);
   check('token removed → pill gone', !(await state(page)).shown);
+  check('token removed → data-cim-unreach gone', (await page.evaluate(() => document.documentElement.getAttribute('data-cim-unreach'))) === null);
   await page.close();
 
   const p2 = await load(browser, '?selected_item_id=999');

@@ -62,7 +62,7 @@ const check = (name, cond, extra) => results.push(`${cond ? 'PASS' : 'FAIL'}  ${
     ]);
     window.__cart.items = [
       { last_ts: t1, kind: 'r1', reminded_ts: t1 },
-      { last_ts: t2, kind: 'final', reminded_ts: t2 - 5000 },
+      { last_ts: t2, kind: 'final', reminded_ts: t2 - 5000, lang: 'en' },
       { last_ts: t3, kind: 'r1', reminded_ts: t3 - 9000 },
       { last_ts: 2222, kind: 'r1', reminded_ts: 2222 },   // a chat not loaded in the list
     ];
@@ -105,6 +105,20 @@ const check = (name, cond, extra) => results.push(`${cond ? 'PASS' : 'FAIL'}  ${
   const calls = await page.evaluate(() => [window.__sl.calls, window.__cart.calls]);
   check('both lists asked on the same poll', calls[0] >= 1 && calls[1] >= 1 && Math.abs(calls[0] - calls[1]) <= 1, JSON.stringify(calls));
   await page.screenshot({ path: path.join(OUT, 'cart-tags.png'), clip: { x: 0, y: 0, width: 320, height: 330 } });
+
+  // Chase pop-up input: the OPEN chat (selected_item_id = threadFBID) with a green tag → html[data-cim-chase].
+  const chase = () => page.evaluate(() => document.documentElement.getAttribute('data-cim-chase'));
+  check('open chat without a green tag (999) → no data-cim-chase', (await chase()) === null, await chase());
+  await page.evaluate(() => history.replaceState({}, '', location.pathname + '?selected_item_id=222'));
+  await page.waitForTimeout(1300);
+  check('open chat = green Final row → data-cim-chase {uid, kind, lang}', (await chase()) === JSON.stringify({ uid: '222', kind: 'final', lang: 'en' }), await chase());
+  await page.evaluate(() => history.replaceState({}, '', location.pathname + '?selected_item_id=111'));
+  await page.waitForTimeout(1300);
+  check('Reminder 1 row with no language → lang null', (await chase()) === JSON.stringify({ uid: '111', kind: 'r1', lang: null }), await chase());
+  await page.evaluate(() => history.replaceState({}, '', location.pathname + '?selected_item_id=333'));
+  await page.waitForTimeout(1300);
+  check('chat with a slip (slip wins) → no chase', (await chase()) === null, await chase());
+  await page.evaluate(() => history.replaceState({}, '', location.pathname + '?selected_item_id=999'));
 
   // Unread / waiting chat (keep-unread's red tint) with a reminder: green wins.
   await page.evaluate(() => document.querySelectorAll('#rows [role="presentation"]')[0].setAttribute('data-cim-pending', '1'));

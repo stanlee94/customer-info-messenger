@@ -376,6 +376,9 @@
     return true;
   }
 
+  // For inbox-chase.js (same isolated world): the chase pop-up's OK.
+  window.__cimInsertText = insertTextIntoMessenger;
+
   function replaceReplyBoxText(text) {
     const box = findMessengerReplyBox();
     if (!box) return false;

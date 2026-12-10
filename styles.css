@@ -6332,3 +6332,16 @@ html.cim-compact-meta [style*="--cim-hug-edge"] {
 #cim-unreach .cim-unreach-status { font-size: 12px; margin-top: 2px; }
 #cim-unreach .cim-unreach-status:empty { display: none; }
 #cim-unreach .cim-unreach-ok { color: #15803d; font-weight: 600; }
+
+/* ── Chase pop-up (inbox-chase.js) ── */
+#cim-chase { position: fixed; inset: 0; z-index: 2147483000; background: rgba(0, 0, 0, 0.25); display: flex; align-items: center; justify-content: center;
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1c2b33; }
+#cim-chase .cim-chase-card { width: 420px; max-width: calc(100vw - 32px); box-sizing: border-box; background: #fff; border-radius: 12px; padding: 16px 18px; box-shadow: 0 10px 32px rgba(0, 0, 0, 0.25); }
+#cim-chase .cim-chase-title { font-weight: 700; font-size: 15px; color: #14532d; margin-bottom: 10px; }
+#cim-chase .cim-chase-text { white-space: pre-wrap; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 10px 12px; }
+#cim-chase .cim-chase-err { color: #b91c1c; font-size: 12px; margin-top: 8px; }
+#cim-chase .cim-chase-err:empty { display: none; }
+#cim-chase .cim-chase-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+#cim-chase button { border: 0; border-radius: 8px; padding: 8px 14px; font: 600 14px/18px inherit; font-family: inherit; cursor: pointer; }
+#cim-chase .cim-chase-no { background: #e4e6eb; color: #1c2b33; }
+#cim-chase .cim-chase-ok { background: #0a7cff; color: #fff; }
