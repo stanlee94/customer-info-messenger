@@ -2,7 +2,7 @@ const MANYCHAT_API_BASE = 'https://api.manychat.com';
 const CART_API_BASE = 'https://yxch9n4n6e.execute-api.ap-southeast-1.amazonaws.com/latest';
 const ORDER_STATUS_API_BASE = 'https://7n881aguj8.execute-api.ap-southeast-1.amazonaws.com';
 
-importScripts('notes-baserow.js', 'voice-transcribe.js', 'timed-fetch.js');
+importScripts('notes-baserow.js', 'voice-transcribe.js', 'timed-fetch.js', 'unreach-names.js');
 
 // Let content scripts read/write chrome.storage.session (default is
 // trusted-contexts only). Used for browser-session prefs like the cart's
@@ -601,6 +601,29 @@ async function fetchReceipts(psid) {
 // carry the chat's last-message time (the row's own timestamp), never a PSID.
 const fetchPendingSlips = () => fetchTagList('/pending-slips');
 const fetchCartReminders = () => fetchTagList('/cart-reminders');
+
+// "🛒 Can't reach" list (inbox-unreachable.js, same 30 s poll): GET
+// /cart-unreachable — customers Meta refused the cart reminder for (551, never
+// wrote to the page). These items DO carry the PSID: name + UID come from
+// Baserow 749 (unreach-names.js, 10 min cache) so the name can open the chat.
+const unreachNames = createUnreachNames({
+  lookup: async (psids) => {
+    const config = await getBaserowConfig();
+    if (!config.baserowBaseUrl || !config.baserowToken || !config.baserowUsersTableId) return [];
+    const params = new URLSearchParams({ user_field_names: 'true', filter_type: 'OR', size: String(psids.length), include: 'PSID,Name,UID' });
+    psids.forEach((p) => params.append('filter__PSID__equal', p));
+    const r = await timedFetch(`${config.baserowBaseUrl}/api/database/rows/table/${config.baserowUsersTableId}/?${params}`,
+      { headers: { Authorization: `Token ${config.baserowToken}` } }, { label: 'Baserow (can\'t reach names)', retries: 1 });
+    const json = await baserowTimedJson(r);
+    return (json && json.results) || [];
+  },
+});
+
+async function fetchCartUnreachable() {
+  const res = await fetchTagList('/cart-unreachable');
+  if (!res.ok) return res;
+  return { ok: true, items: await unreachNames.enrich(res.items) };
+}
 
 async function fetchTagList(path) {
   const { analysisApiToken } = await chrome.storage.local.get('analysisApiToken');
@@ -1586,6 +1609,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message?.type === 'GET_CART_REMINDERS') {
     fetchCartReminders().then(sendResponse, () => sendResponse({ ok: false, error: 'internal' }));
+    return true;
+  }
+  if (message?.type === 'GET_CART_UNREACHABLE') {
+    fetchCartUnreachable().then(sendResponse, () => sendResponse({ ok: false, error: 'internal' }));
     return true;
   }
 

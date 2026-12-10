@@ -6278,3 +6278,54 @@ html.cim-compact-meta [style*="--cim-hug-edge"] {
   font-size: 10.5px;
   opacity: 0.7;
 }
+
+/* ── 🛒 Can't reach list (inbox-unreachable.js) ──
+   Floating pill at the bottom-left of the conversation list; the panel opens
+   above it. Same pale green as the 🛒 row tag (option C). */
+#cim-unreach {
+  position: fixed;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font: 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: #1c2b33;
+}
+#cim-unreach .cim-unreach-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: #bbf7d0;
+  color: #14532d;
+  box-shadow: inset 0 0 0 1px #4ade80, 0 2px 8px rgba(0, 0, 0, 0.18);
+  font: 600 13px/16px inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+#cim-unreach .cim-unreach-btn:hover { background: #86efac; }
+#cim-unreach .cim-unreach-panel {
+  width: 340px;
+  box-sizing: border-box;
+  max-height: 60vh;
+  overflow: auto;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  padding: 10px 12px 12px;
+}
+#cim-unreach .cim-unreach-panel[hidden] { display: none; }
+#cim-unreach .cim-unreach-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+#cim-unreach .cim-unreach-x { border: 0; background: none; font-size: 20px; line-height: 1; color: #65676b; cursor: pointer; padding: 0 2px; }
+#cim-unreach .cim-unreach-note { color: #65676b; font-size: 12px; margin: 4px 0 8px; }
+#cim-unreach .cim-unreach-row { padding: 7px 0; border-top: 1px solid #eef0f2; }
+#cim-unreach .cim-unreach-name { font-weight: 600; font-size: 14px; color: #0a7cff; text-decoration: none; word-break: break-word; }
+#cim-unreach a.cim-unreach-name:hover { text-decoration: underline; }
+#cim-unreach .cim-unreach-nolink { color: #1c2b33; }
+#cim-unreach .cim-unreach-meta { color: #65676b; font-size: 12px; }
+#cim-unreach .cim-unreach-tools { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+#cim-unreach .cim-unreach-hint { color: #b45309; font-size: 12px; }
+#cim-unreach .cim-unreach-copy {
+  border: 0; border-radius: 6px; padding: 2px 8px; background: #e4e6eb; color: #1c2b33;
+  font: 600 12px/16px inherit; font-family: inherit; cursor: pointer;
+}

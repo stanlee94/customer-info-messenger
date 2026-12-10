@@ -70,6 +70,7 @@ const stub = `
     GET_BANK_TRANSACTIONS: async () => ({ ok: true, rows: [], updatedTime: null, etag: null }),
     GET_PENDING_SLIPS: async () => ({ ok: false, error: 'off' }),
     GET_CART_REMINDERS: async () => ({ ok: false, error: 'off' }),
+    GET_CART_UNREACHABLE: async () => ({ ok: false, error: 'off' }),
   };
   chrome.runtime.sendMessage = (msg, cb) => {
     window.__count[msg.type] = (window.__count[msg.type] || 0) + 1;
