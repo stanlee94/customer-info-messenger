@@ -84,8 +84,8 @@ const state = (page) => page.evaluate(() => {
   await page.waitForTimeout(100);
   s = await state(page);
   check('click → panel with 3 lines, newest first', s.open && s.rows.length === 3 && s.rows[0].name === 'Angie Ng', JSON.stringify(s.rows.map((r) => r.name)));
-  const want = 'https://business.facebook.com/latest/inbox/all?asset_id=111111&business_id=222222&selected_item_id=100000981776893&mailbox_id=111111&thread_type=FB_MESSAGE';
-  check('UID → name is a link that opens the chat (ids from the current URL)', s.rows[0].href === want, s.rows[0].href);
+  const want = 'https://business.facebook.com/latest/inbox/all?asset_id=103550019254847&business_id=222222&selected_item_id=100000981776893&mailbox_id=103550019254847&thread_type=FB_MESSAGE';
+  check('UID → name is a link that opens the chat (always the DD page — the list is its customers; business id from the URL)', s.rows[0].href === want, s.rows[0].href);
   check('link opens in the same tab (no target)', s.rows[0].target === null);
   check('line says Final · cart 30 Nov · tried 9 Dec 15:31', s.rows[0].meta === 'Final · cart 30 Nov · tried 9 Dec 15:31', s.rows[0].meta);
   check('no UID → no link, "Search by hand" + Copy name', s.rows[1].href === null && /Search by hand/.test(s.rows[1].hint || '') && s.rows[1].copy === 'Copy name', JSON.stringify(s.rows[1]));

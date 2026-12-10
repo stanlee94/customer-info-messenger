@@ -60,5 +60,15 @@ const item = (psid, kind = 'final') => ({ psid, kind, cart_date: '2026-11-30', t
   const bare = createUnreachNames({ lookup: null, now: () => t });
   assert.strictEqual((await bare.enrich([item(P1)]))[0].name, '');
 
-  console.log('unreach-names: all 7 PASS');
+  // 8. lookup URL: OR filter per PSID, only the 3 fields, page size 200 whatever the chunk
+  const { unreachLookupUrl } = require('../unreach-names.js');
+  const u = new URL(unreachLookupUrl({ baserowBaseUrl: 'https://b.test', baserowUsersTableId: '749' }, [P1, P2]));
+  assert.strictEqual(u.pathname, '/api/database/rows/table/749/');
+  assert.deepStrictEqual(u.searchParams.getAll('filter__PSID__equal'), [P1, P2]);
+  assert.strictEqual(u.searchParams.get('filter_type'), 'OR');
+  assert.strictEqual(u.searchParams.get('include'), 'PSID,Name,UID');
+  assert.strictEqual(u.searchParams.get('user_field_names'), 'true');
+  assert.strictEqual(u.searchParams.get('size'), '200');
+
+  console.log('unreach-names: all 8 PASS');
 })().catch((e) => { console.error(e); process.exit(1); });

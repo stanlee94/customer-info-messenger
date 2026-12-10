@@ -42,7 +42,15 @@
     return { enrich };
   }
 
-  const api = { createUnreachNames };
+  // Page size 200 (Baserow's maximum), not the PSID count: a PSID with two 749 rows
+  // must not push another PSID's row off the page (it would read as "not in 749").
+  function unreachLookupUrl(config, psids) {
+    const params = new URLSearchParams({ user_field_names: 'true', filter_type: 'OR', size: '200', include: 'PSID,Name,UID' });
+    psids.forEach((p) => params.append('filter__PSID__equal', p));
+    return `${config.baserowBaseUrl}/api/database/rows/table/${config.baserowUsersTableId}/?${params}`;
+  }
+
+  const api = { createUnreachNames, unreachLookupUrl };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else Object.assign(root, api);
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -610,9 +610,7 @@ const unreachNames = createUnreachNames({
   lookup: async (psids) => {
     const config = await getBaserowConfig();
     if (!config.baserowBaseUrl || !config.baserowToken || !config.baserowUsersTableId) return [];
-    const params = new URLSearchParams({ user_field_names: 'true', filter_type: 'OR', size: String(psids.length), include: 'PSID,Name,UID' });
-    psids.forEach((p) => params.append('filter__PSID__equal', p));
-    const r = await timedFetch(`${config.baserowBaseUrl}/api/database/rows/table/${config.baserowUsersTableId}/?${params}`,
+    const r = await timedFetch(unreachLookupUrl(config, psids),
       { headers: { Authorization: `Token ${config.baserowToken}` } }, { label: 'Baserow (can\'t reach names)', retries: 1 });
     const json = await baserowTimedJson(r);
     return (json && json.results) || [];

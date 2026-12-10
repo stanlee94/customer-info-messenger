@@ -45,10 +45,10 @@
   function chatUrl(uid) {
     let p;
     try { p = new URLSearchParams(location.search); } catch (e) { p = new URLSearchParams(); }
-    const asset = idParam(p, 'asset_id', PAGE_ID);
+    // Always the DD page: the list holds its customers, even when another page's inbox is open.
     const biz = idParam(p, 'business_id', BUSINESS_ID);
-    return `https://business.facebook.com/latest/inbox/all?asset_id=${asset}&business_id=${biz}` +
-      `&selected_item_id=${uid}&mailbox_id=${asset}&thread_type=FB_MESSAGE`;
+    return `https://business.facebook.com/latest/inbox/all?asset_id=${PAGE_ID}&business_id=${biz}` +
+      `&selected_item_id=${uid}&mailbox_id=${PAGE_ID}&thread_type=FB_MESSAGE`;
   }
   function dayLabel(ymd) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
