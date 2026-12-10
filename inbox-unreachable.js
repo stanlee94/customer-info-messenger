@@ -7,16 +7,10 @@
 // (Business Suite's own URL with the customer's UID from Baserow 749 — no
 // searching). No UID yet (nobody linked them) → "Search by hand" + Copy name;
 // not in 749 → the PSID + Copy PSID.
-// Opening without a reload (host, 2026-12-10): Business Suite ignores a URL
-// change (pushState + popstate: address bar moved, chat stayed — host's test),
-// so a click drives Business Suite's own search instead, the way staff do it:
-// the PSID into the Search box (input[role=combobox], placeholder "Search") →
-// "Search in Messenger and Instagram conversations" → the one result (a PSID
-// finds exactly one person) → click. Business Suite switches the chat itself.
-// Then a check: the URL's selected_item_id must become the customer's UID
-// (Baserow 749), else the chat header must show the name and the URL must
-// have changed. Not confirmed within openMs → "Couldn't open" + the normal
-// link (full load). Never reloads by itself.
+// A name opens the chat in a NEW tab (host, 2026-12-10), so this tab and its
+// list stay put; the line then says "Opened in new tab ✓". (Opening it in this
+// tab without a reload was tried and cannot work: Business Suite ignores a URL
+// change, and ignores the clicks an extension makes on its search — host's tests.)
 // Data: background.js GET_CART_UNREACHABLE → worker GET /cart-unreachable
 // (Bearer analysisApiToken; empty token = off) + names from 749 (10 min cache),
 // polled every pollMs while the tab is visible. A staff message drops the
@@ -26,7 +20,7 @@
   if (window.__cimUnreach) return;
   window.__cimUnreach = true;
 
-  const cfg = Object.assign({ pollMs: 30000, replyTimeoutMs: 20000, openMs: 8000 }, window.__cimUnreachCfg || {});
+  const cfg = Object.assign({ pollMs: 30000, replyTimeoutMs: 20000 }, window.__cimUnreachCfg || {});
   const PAGE_ID = '103550019254847';
   const BUSINESS_ID = '487628509312324';
   const TZ = 'Asia/Kuala_Lumpur';
@@ -40,8 +34,7 @@
   let btn = null;
   let panel = null;
   let drawn = '';
-  const rowState = new Map();   // psid → [state, text] of the last open attempt, survives redraws
-  let opening = 0;              // id of the open attempt in progress; a newer click cancels it   // the items the open panel shows — redrawn only when they change (keeps scroll)
+  const opened = new Set();     // psids whose chat was opened from here (survives redraws)   // the items the open panel shows — redrawn only when they change (keeps scroll)
 
   // ── helpers ──
   function el(tag, cls, text) {
@@ -126,149 +119,35 @@
   }
   function line(it) {
     const row = el('div', 'cim-unreach-row');
-    row.dataset.psid = it.psid;
     const who = it.name || `PSID ${it.psid}`;
     const uid = /^\d{5,25}$/.test(String(it.uid || '')) ? String(it.uid) : '';
     let name;
-    if (it.name) {
+    if (it.name && uid) {
       name = el('a', 'cim-unreach-name', who);
-      if (uid) name.href = chatUrl(uid);   // cmd/ctrl-click = new tab, the normal way
-      name.title = 'Open this chat';
-      name.addEventListener('click', (e) => {
-        if (uid && (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0)) return;
-        e.preventDefault();
-        openChat(it, uid);
-      });
+      name.href = chatUrl(uid);
+      name.target = '_blank';
+      name.rel = 'noopener';
+      name.title = 'Open this chat in a new tab';
+      name.addEventListener('click', () => { opened.add(it.psid); status.textContent = 'Opened in new tab ✓'; });
     } else {
       name = el('span', 'cim-unreach-name cim-unreach-nolink', who);
     }
     row.append(name);
     const meta = [it.kind === 'final' ? 'Final' : 'Reminder 1', dayLabel(it.cart_date) && 'cart ' + dayLabel(it.cart_date), triedLabel(it.tried_ts) && 'tried ' + triedLabel(it.tried_ts)].filter(Boolean).join(' · ');
     row.append(el('div', 'cim-unreach-meta', meta));
-    if (!it.name) {
+    if (!(it.name && uid)) {
+      // A PSID finds exactly one person through "Search in Messenger and Instagram conversations".
       const tools = el('div', 'cim-unreach-tools');
-      tools.append(el('span', 'cim-unreach-hint', 'Not in Baserow — Search by hand'));
+      tools.append(el('span', 'cim-unreach-hint', (it.name ? 'Not linked yet' : 'Not in Baserow') + ' — paste the PSID in Search → Search in Messenger'));
       const b = el('button', 'cim-unreach-copy', 'Copy PSID');
       b.type = 'button';
       b.addEventListener('click', () => copy(it.psid, b));
       tools.append(b);
       row.append(tools);
     }
-    row.append(el('div', 'cim-unreach-status'));
-    paintState(row, it.psid, uid);
+    const status = el('div', 'cim-unreach-status cim-unreach-ok', opened.has(it.psid) ? 'Opened in new tab ✓' : '');
+    row.append(status);
     return row;
-  }
-  function paintState(row, psid, uid) {
-    const box = row.querySelector('.cim-unreach-status');
-    if (!box) return;
-    const st = rowState.get(psid);
-    box.replaceChildren();
-    box.className = 'cim-unreach-status' + (st ? ' cim-unreach-' + st[0] : '');
-    if (!st) return;
-    box.append(st[1]);
-    if (st[0] === 'fail') {
-      if (uid) {
-        box.append(' ');
-        const a = el('a', 'cim-unreach-reload', 'Open (reloads page)');
-        a.href = chatUrl(uid);
-        box.append(a);
-      } else {
-        box.append(' Search by hand: ');
-        const b = el('button', 'cim-unreach-copy', 'Copy PSID');
-        b.type = 'button';
-        b.addEventListener('click', () => copy(psid, b));
-        box.append(b);
-      }
-    }
-  }
-  function setState(psid, uid, state, text) {
-    rowState.set(psid, [state, text]);
-    if (!panel) return;
-    for (const row of panel.querySelectorAll('.cim-unreach-row')) if (row.dataset.psid === psid) paintState(row, psid, uid);
-  }
-
-  // ── open a chat through Business Suite's own search ──
-  const outside = (n) => !(root && root.contains(n));
-  // Elements by their OWN text: Business Suite's "Search in Messenger and Instagram
-  // conversations" is a DIV with its text plus one child element (probe 2026-12-10),
-  // so "no children" would miss it.
-  function ownText(n) {
-    let t = '';
-    for (const c of n.childNodes) if (c.nodeType === 3) t += c.textContent;
-    return t.trim();
-  }
-  function leaves(pred) {
-    const out = [];
-    for (const n of document.querySelectorAll('span, div, a')) {
-      const t = ownText(n);
-      if (t && outside(n) && pred(t, n)) out.push(n);
-    }
-    return out;
-  }
-  function press(n) {
-    const o = { bubbles: true, cancelable: true, view: window, button: 0 };
-    n.dispatchEvent(new PointerEvent('pointerdown', o));
-    n.dispatchEvent(new MouseEvent('mousedown', o));
-    n.dispatchEvent(new PointerEvent('pointerup', o));
-    n.dispatchEvent(new MouseEvent('mouseup', o));
-    n.click();
-  }
-  function typeInto(input, value) {
-    input.focus();
-    // The prototype's setter: React keeps its own copy of the value and only sees
-    // a change made past its instance setter.
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  const selectedId = () => { try { return new URLSearchParams(location.search).get('selected_item_id') || ''; } catch (e) { return ''; } };
-  function headerShows(name) {
-    return leaves((t, n) => {
-      if (t !== name || n.closest('[role="presentation"], [role="combobox"]')) return false;
-      for (let c = n.parentElement, d = 0; c && d < 4; c = c.parentElement, d++) {
-        if (/Assign(ed to| this conversation)/.test(c.textContent)) return true;
-      }
-      return false;
-    }).length > 0;
-  }
-  function waitFor(fn, my, deadline) {
-    return new Promise((resolve, reject) => {
-      const tick = () => {
-        if (my !== opening) return reject(new Error('cancelled'));
-        let v = null;
-        try { v = fn(); } catch (e) { return reject(e); }
-        if (v) return resolve(v);
-        if (Date.now() > deadline) return reject(new Error('timeout'));
-        setTimeout(tick, 100);
-      };
-      tick();
-    });
-  }
-  async function openChat(it, uid) {
-    const my = ++opening;
-    const deadline = Date.now() + (window.__cimUnreachOpenMs || cfg.openMs);
-    const before = selectedId();
-    setState(it.psid, uid, 'busy', 'Opening…');
-    try {
-      const input = document.querySelector('input[role="combobox"][placeholder="Search"]');
-      if (!input) throw new Error('no_search');
-      typeInto(input, it.psid);
-      // A same-name row already on screen (another customer) is never the result.
-      const old = new Set(leaves((t) => t === it.name));
-      const conv = await waitFor(() => leaves((t) => t.startsWith('Search in Messenger'))[0], my, deadline);
-      press(conv.closest('[role="button"]') || conv);
-      const hit = await waitFor(() => leaves((t, n) => t === it.name && !old.has(n) && !!n.closest('[role="presentation"]'))[0], my, deadline);
-      press(hit);
-      await waitFor(() => {
-        const now = selectedId();
-        // Another customer's chat opened: say so at once, never "Opened".
-        if (uid && now !== before && now !== uid) throw new Error('wrong_chat');
-        return uid ? now === uid : now !== before && headerShows(it.name);
-      }, my, deadline);
-      setState(it.psid, uid, 'ok', 'Opened ✓');
-    } catch (e) {
-      if (my !== opening) return;   // a newer click took over
-      setState(it.psid, uid, 'fail', "Couldn't open.");
-    }
   }
   function renderPanel() {
     if (!panel) return;
@@ -335,9 +214,7 @@
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) setOpen(false); });
-  // Only a real click outside closes the panel — the clicks the extension makes in
-  // Business Suite's search (untrusted) must leave it open.
-  document.addEventListener('click', (e) => { if (e.isTrusted && isOpen()) setOpen(false); });
+  document.addEventListener('click', () => { if (isOpen()) setOpen(false); });
   window.addEventListener('resize', place);
   chrome.storage.local.get('analysisApiToken', (r) => setEnabled(!!(r && r.analysisApiToken)));
   chrome.storage.onChanged.addListener((changes, area) => {
