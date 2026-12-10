@@ -165,10 +165,10 @@ const state = (page) => page.evaluate(() => {
     const input = box.querySelector('input'), drop = box.querySelector('#drop'), res = box.querySelector('#res');
     input.addEventListener('input', () => {
       window.__meta.typed.push(input.value);
-      drop.innerHTML = input.value ? '<div class="convsearch"><span>Search in Messenger and Instagram conversations</span></div>' : '';
+      drop.innerHTML = input.value ? '<div><div role="button" tabindex="0" class="convsearch"><div>Search in Messenger and Instagram conversations<span class="ellipsis"></span></div></div><div></div></div>' : '';
       res.innerHTML = '';
     });
-    drop.addEventListener('mousedown', (e) => {
+    drop.addEventListener('click', (e) => {
       if (!e.target.closest('.convsearch') || window.__meta.mode === 'nodrop') return;
       const who = window.__meta.dir[input.value];
       drop.innerHTML = '';

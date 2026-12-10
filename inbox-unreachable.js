@@ -189,10 +189,19 @@
 
   // ── open a chat through Business Suite's own search ──
   const outside = (n) => !(root && root.contains(n));
+  // Elements by their OWN text: Business Suite's "Search in Messenger and Instagram
+  // conversations" is a DIV with its text plus one child element (probe 2026-12-10),
+  // so "no children" would miss it.
+  function ownText(n) {
+    let t = '';
+    for (const c of n.childNodes) if (c.nodeType === 3) t += c.textContent;
+    return t.trim();
+  }
   function leaves(pred) {
     const out = [];
     for (const n of document.querySelectorAll('span, div, a')) {
-      if (n.children.length === 0 && outside(n) && pred(n.textContent.trim(), n)) out.push(n);
+      const t = ownText(n);
+      if (t && outside(n) && pred(t, n)) out.push(n);
     }
     return out;
   }
@@ -246,7 +255,7 @@
       // A same-name row already on screen (another customer) is never the result.
       const old = new Set(leaves((t) => t === it.name));
       const conv = await waitFor(() => leaves((t) => t.startsWith('Search in Messenger'))[0], my, deadline);
-      press(conv);
+      press(conv.closest('[role="button"]') || conv);
       const hit = await waitFor(() => leaves((t, n) => t === it.name && !old.has(n) && !!n.closest('[role="presentation"]'))[0], my, deadline);
       press(hit);
       await waitFor(() => {
