@@ -11,11 +11,14 @@
 // kind r1 = the day-2 text, final = the day-7 text; lang 'en' = English, anything
 // else (none too) = Chinese. Shown once per chat + kind per page load (OK or Not
 // now). Another chat opened → the pop-up closes at once; OK re-checks the chat.
+// Wording: Baserow table 795 "Message library" (background GET_MESSAGE_LIBRARY)
+// keys cart_day2_<zh|en> (r1) / cart_day7_<zh|en> (final); several Active rows
+// = one at random, 🔀 shows another. Key missing / Baserow down = TEXT below.
 (() => {
   if (window.__cimChase) return;
   window.__cimChase = true;
 
-  // The host's own words (2026-12-10). English is a draft — change freely.
+  // Fallback only — the host's own words (2026-12-10); the live wording is in Baserow 795.
   const TEXT = {
     r1: {
       zh: '您好，如果汇款了记得发送单据给我们～ 我们已经帮您保留起来了 谢谢您 🙏🙏',
@@ -26,6 +29,7 @@
       en: "Hi dear, we've kept the products you ordered in our live for you~ May we know when you'll make the payment? Thank you for your reply ❤️🙏",
     },
   };
+  const LIB_KEY = { r1: 'cart_day2', final: 'cart_day7' };
   const TITLE = { r1: '🛒 Unpaid cart — Day 2 reminder', final: '🛒 Unpaid cart — Day 7 final' };
 
   const done = new Set();   // "<uid>|<kind>" already offered this page load
@@ -51,16 +55,39 @@
   }
   function close() { if (box) { box.remove(); box = null; } }
 
-  function show(uid, kind, lang) {
+  // { key: [texts] } from background (Baserow 795); {} when it can't answer in time.
+  function getLibrary() {
+    return new Promise((resolve) => {
+      const t = setTimeout(() => resolve({}), 4000);
+      const finish = (v) => { clearTimeout(t); resolve(v && typeof v === 'object' ? v : {}); };
+      try {
+        if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.sendMessage) return finish({});
+        chrome.runtime.sendMessage({ type: 'GET_MESSAGE_LIBRARY' }, (res) => {
+          if (chrome.runtime.lastError) return finish({});
+          finish(res && res.ok ? res.map : {});
+        });
+      } catch (e) { finish({}); }
+    });
+  }
+  const pick = (list, not) => {
+    const pool = list.length > 1 ? list.filter((x) => x !== not) : list;
+    return pool[Math.floor(Math.random() * pool.length)];
+  };
+
+  function show(uid, kind, lang, lib) {
     close();
     const k = kind === 'final' ? 'final' : 'r1';
-    const text = TEXT[k][lang === 'en' ? 'en' : 'zh'];
+    const lg = lang === 'en' ? 'en' : 'zh';
+    const fromLib = lib && Array.isArray(lib[LIB_KEY[k] + '_' + lg]) ? lib[LIB_KEY[k] + '_' + lg].filter((x) => typeof x === 'string' && x.trim()) : [];
+    const options = fromLib.length ? fromLib : [TEXT[k][lg]];
+    let text = pick(options);
     box = el('div');
     box.id = 'cim-chase';
     box.dataset.uid = uid;
     const card = el('div', 'cim-chase-card');
     card.append(el('div', 'cim-chase-title', TITLE[k]));
-    card.append(el('div', 'cim-chase-text', text));
+    const textEl = el('div', 'cim-chase-text', text);
+    card.append(textEl);
     const err = el('div', 'cim-chase-err');
     const row = el('div', 'cim-chase-btns');
     const no = el('button', 'cim-chase-no', 'Not now');
@@ -74,6 +101,12 @@
       if (put) close();
       else err.textContent = "Couldn't find the message box — click into it and try OK again.";
     });
+    if (options.length > 1) {
+      const again = el('button', 'cim-chase-another', '🔀 Another one');
+      again.type = 'button';
+      again.addEventListener('click', () => { text = pick(options, text); textEl.textContent = text; err.textContent = ''; });
+      row.append(again);
+    }
     row.append(no, ok);
     card.append(err, row);
     box.append(card);
@@ -90,7 +123,10 @@
     const key = uid + '|' + c.kind;
     if (done.has(key)) return;
     done.add(key);
-    show(uid, c.kind, c.lang);
+    getLibrary().then((lib) => {
+      if (uidNow() !== uid || box) return;   // chat changed while the wording loaded
+      show(uid, c.kind, c.lang, lib);
+    });
   }
 
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && box) close(); });

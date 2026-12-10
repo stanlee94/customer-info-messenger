@@ -19,7 +19,16 @@ const check = (name, cond, extra) => results.push(`${cond ? 'PASS' : 'FAIL'}  ${
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
   page.on('pageerror', (e) => results.push('PAGEERROR ' + e.message));
-  await page.addInitScript(() => { window.__inserted = []; window.__insertOk = true; window.__cimInsertText = (t) => { window.__inserted.push(t); return window.__insertOk; }; });
+  await page.addInitScript(() => {
+    window.__inserted = []; window.__insertOk = true; window.__cimInsertText = (t) => { window.__inserted.push(t); return window.__insertOk; };
+    // background.js GET_MESSAGE_LIBRARY → {ok, map: {key: [texts]}} (Baserow table 795). Empty map = built-in texts.
+    window.__lib = { map: {}, fail: false, calls: 0 };
+    window.chrome = { runtime: { lastError: undefined, sendMessage: (msg, cb) => {
+      if (msg.type !== 'GET_MESSAGE_LIBRARY') { cb && cb({ ok: false }); return; }
+      window.__lib.calls++;
+      setTimeout(() => cb(window.__lib.fail ? { ok: false } : { ok: true, map: JSON.parse(JSON.stringify(window.__lib.map)) }), 30);
+    } } };
+  });
   await page.goto('file://' + path.join(EXT, 'unread-ui-fixture.html') + '?selected_item_id=111');
   await page.addStyleTag({ path: path.join(EXT, 'styles.css') });
   await page.addScriptTag({ path: path.join(EXT, 'inbox-chase.js') });
@@ -88,6 +97,55 @@ const check = (name, cond, extra) => results.push(`${cond ? 'PASS' : 'FAIL'}  ${
   await page.evaluate(() => { const t = document.querySelector('#cim-chase'); window.__uidAtShow = t.dataset.uid; history.pushState({}, '', location.pathname + '?selected_item_id=888'); t.querySelector('.cim-chase-ok').click(); });
   await page.waitForTimeout(200);
   check('OK after the chat changed (before the pop-up closed) → nothing inserted', (await page.evaluate(() => window.__inserted.length)) === 0);
+
+  // ── wording from the Message library (Baserow 795) ──
+  const V = ['您好 A 版本', '您好 B 版本', '您好 C 版本'];
+  await page.evaluate((v) => { window.__lib.map = { cart_day2_zh: v, cart_day7_en: ['Final EN from Baserow'] }; }, V);
+  const seen = new Set();
+  for (const u of ['901', '902', '903', '904', '905', '906']) {
+    await go(u);
+    await set('data-cim-chase', { uid: u, kind: 'r1', lang: 'zh' });
+    await page.waitForTimeout(600);
+    m = await modal();
+    if (m) seen.add(m.text);
+    await page.keyboard.press('Escape');
+  }
+  check('day-2 Chinese text comes from the library, one of its rows', seen.size >= 1 && [...seen].every((x) => V.includes(x)), JSON.stringify([...seen]));
+  check('random: 6 customers did not all get the same row', seen.size >= 2, JSON.stringify([...seen]));
+
+  await go('910');
+  await set('data-cim-chase', { uid: '910', kind: 'r1', lang: 'zh' });
+  await page.waitForTimeout(600);
+  const first = (await modal()).text;
+  await page.click('#cim-chase .cim-chase-another');
+  await page.waitForTimeout(100);
+  const second = (await modal()).text;
+  check('🔀 Another one → a different row of the same key', V.includes(second) && second !== first, JSON.stringify([first, second]));
+  await page.evaluate(() => { window.__inserted = []; });
+  await page.click('#cim-chase .cim-chase-ok');
+  check('OK inserts the text shown', JSON.stringify(await page.evaluate(() => window.__inserted)) === JSON.stringify([second]));
+
+  await go('911');
+  await set('data-cim-chase', { uid: '911', kind: 'final', lang: 'en' });
+  await page.waitForTimeout(600);
+  m = await modal();
+  check('key with one row → that text, no 🔀 button', m && m.text === 'Final EN from Baserow' && !(await page.evaluate(() => { const b = document.querySelector('#cim-chase .cim-chase-another'); return b && getComputedStyle(b).display !== 'none'; })), JSON.stringify(m));
+  await page.keyboard.press('Escape');
+
+  await go('912');
+  await set('data-cim-chase', { uid: '912', kind: 'final', lang: 'zh' });
+  await page.waitForTimeout(600);
+  m = await modal();
+  check('key missing from the library → built-in text', m && m.text === FINAL_ZH, JSON.stringify(m));
+  await page.keyboard.press('Escape');
+
+  await page.evaluate(() => { window.__lib.fail = true; });
+  await go('913');
+  await set('data-cim-chase', { uid: '913', kind: 'r1', lang: 'zh' });
+  await page.waitForTimeout(600);
+  m = await modal();
+  check('library not answering → built-in text, pop-up still shows', m && m.text === R1_ZH, JSON.stringify(m));
+  await page.keyboard.press('Escape');
 
   await browser.close();
   console.log(results.join('\n'));

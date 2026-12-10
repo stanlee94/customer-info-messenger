@@ -2,7 +2,7 @@ const MANYCHAT_API_BASE = 'https://api.manychat.com';
 const CART_API_BASE = 'https://yxch9n4n6e.execute-api.ap-southeast-1.amazonaws.com/latest';
 const ORDER_STATUS_API_BASE = 'https://7n881aguj8.execute-api.ap-southeast-1.amazonaws.com';
 
-importScripts('notes-baserow.js', 'voice-transcribe.js', 'timed-fetch.js', 'unreach-names.js');
+importScripts('notes-baserow.js', 'voice-transcribe.js', 'timed-fetch.js', 'unreach-names.js', 'message-library.js');
 
 // Let content scripts read/write chrome.storage.session (default is
 // trusted-contexts only). Used for browser-session prefs like the cart's
@@ -615,6 +615,23 @@ const unreachNames = createUnreachNames({
     const json = await baserowTimedJson(r);
     return (json && json.results) || [];
   },
+});
+
+// Chase pop-up wording (inbox-chase.js → GET_MESSAGE_LIBRARY): Baserow table
+// 795 "Message library" (Key, Message, Active), message-library.js — 10 min
+// cache, last good copy kept in chrome.storage.local (msgLib).
+const messageLibrary = MessageLibrary.createLibrary({
+  fetchRows: async () => {
+    const { baserowBaseUrl, baserowToken, baserowMessageLibraryTableId } =
+      await chrome.storage.local.get(['baserowBaseUrl', 'baserowToken', 'baserowMessageLibraryTableId']);
+    if (!baserowBaseUrl || !baserowToken) throw new Error('no baserow config');
+    const r = await timedFetch(MessageLibrary.libraryUrl(baserowBaseUrl, baserowMessageLibraryTableId),
+      { headers: { Authorization: `Token ${baserowToken}` } }, { label: 'Baserow (message library)', retries: 1 });
+    const json = await baserowTimedJson(r);
+    return (json && json.results) || [];
+  },
+  load: async () => (await chrome.storage.local.get('msgLib')).msgLib,
+  save: (v) => chrome.storage.local.set({ msgLib: v }),
 });
 
 async function fetchCartUnreachable() {
@@ -1607,6 +1624,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message?.type === 'GET_CART_REMINDERS') {
     fetchCartReminders().then(sendResponse, () => sendResponse({ ok: false, error: 'internal' }));
+    return true;
+  }
+  if (message?.type === 'GET_MESSAGE_LIBRARY') {
+    messageLibrary.get().then((map) => sendResponse({ ok: true, map }), () => sendResponse({ ok: false }));
     return true;
   }
   if (message?.type === 'GET_CART_UNREACHABLE') {

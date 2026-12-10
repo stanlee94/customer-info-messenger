@@ -6344,4 +6344,5 @@ html.cim-compact-meta [style*="--cim-hug-edge"] {
 #cim-chase .cim-chase-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 #cim-chase button { border: 0; border-radius: 8px; padding: 8px 14px; font: 600 14px/18px inherit; font-family: inherit; cursor: pointer; }
 #cim-chase .cim-chase-no { background: #e4e6eb; color: #1c2b33; }
+#cim-chase .cim-chase-another { background: #f0fdf4; color: #14532d; border: 1px solid #bbf7d0; margin-right: auto; }
 #cim-chase .cim-chase-ok { background: #0a7cff; color: #fff; }
