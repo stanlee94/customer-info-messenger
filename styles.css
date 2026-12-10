@@ -6329,3 +6329,9 @@ html.cim-compact-meta [style*="--cim-hug-edge"] {
   border: 0; border-radius: 6px; padding: 2px 8px; background: #e4e6eb; color: #1c2b33;
   font: 600 12px/16px inherit; font-family: inherit; cursor: pointer;
 }
+#cim-unreach .cim-unreach-status { font-size: 12px; margin-top: 2px; }
+#cim-unreach .cim-unreach-status:empty { display: none; }
+#cim-unreach .cim-unreach-busy { color: #65676b; }
+#cim-unreach .cim-unreach-ok { color: #15803d; font-weight: 600; }
+#cim-unreach .cim-unreach-fail { color: #b91c1c; }
+#cim-unreach .cim-unreach-reload { color: #0a7cff; }
